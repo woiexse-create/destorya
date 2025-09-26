@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Sohbet Uygulaması — Tüm Özellikli Demo</title>
+  <style>
+    /* --------------------
+       Temel stil & tema (dark/uzay-esintili)
+       -------------------- */
+    :root{
+      --bg:#060711;
+      --panel:#071132;
+      --card: rgba(255,255,255,0.03);
+      --accent:#64d0ff;
+      --accent2:#b18aff;
+      --muted:#9aa6b2;
+      --text:#e6f7ff;
+      --danger:#ff6b6b;
+      --glass: rgba(255,255,255,0.02);
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial}
+    html,body{height:100%;margin:0;background:
+      radial-gradient(ellipse at 10% 20%, rgba(120,88,255,0.03), transparent 10%),
+      linear-gradient(180deg,var(--bg), #071022); color:var(--text); -webkit-font-smoothing:antialiased}
+    /* starfield subtle */
+    .starfield{position:fixed;inset:0;pointer-events:none;background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.9), transparent),
+      radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.8), transparent),
+      radial-gradient(1px 1px at 70% 30%, rgba(255,255,255,0.7), transparent);
+      opacity:0.6;mix-blend-mode:screen;filter:blur(.4px)}
+    /* container */
+    .center-card{max-width:620px;margin:28px auto;padding:18px;background:var(--panel);border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    h1{margin:0 0 12px;font-size:20px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)}
+    button{background:linear-gradient(90deg,var(--accent),var(--accent2));border:0;padding:10px 12px;border-radius:10px;color:#021;cursor:pointer;font-weight:700}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+    button.warn{background:var(--danger);color:white}
+    .small{font-size:13px;color:var(--muted)}
+    /* layout */
+    .app{display:none;height:100vh;position:relative;z-index:2}
+    .topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border-bottom:1px solid rgba(255,255,255,0.02)}
+    .hamburger{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+    .hamburger .lines{width:22px;height:2px;background:var(--text);position:relative}
+    .hamburger .lines:before,.hamburger .lines:after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--text)}
+    .hamburger .lines:before{top:-7px}.hamburger .lines:after{bottom:-7px}
+    .main{display:flex;height:calc(100vh - 64px);gap:12px;padding:12px;overflow:hidden}
+    .sidebar{width:320px;padding:16px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.02);transform:translateX(-360px);transition:transform .22s;backdrop-filter: blur(4px)}
+    .sidebar.open{transform:translateX(0)}
+    .avatar{width:64px;height:64px;border-radius:999px;background:#0b1b2b;overflow:hidden;border:1px solid rgba(255,255,255,0.03)}
+    .avatar img{width:100%;height:100%;object-fit:cover}
+    .profile-row{display:flex;align-items:center;gap:12px}
+    .menu{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+    .menu button{padding:12px;border-radius:10px;text-align:left;background:transparent;color:var(--text);border:1px solid rgba(255,255,255,0.02)}
+    .content{flex:1;display:flex;flex-direction:column;gap:12px;overflow:auto;padding-right:8px}
+    .search-panel{display:none;padding:10px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02)}
+    .profile-view{padding:12px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02)}
+    .share-item{padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);margin-bottom:12px;border:1px solid rgba(255,255,255,0.01)}
+    .like-btn{padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--accent);cursor:pointer}
+    .like-btn.liked{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#021;border:none}
+    .comment-item{padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);margin-top:8px;border:1px solid rgba(255,255,255,0.01)}
+    .comment-input{display:flex;gap:8px;margin-top:8px}
+    .composer{display:flex;gap:8px;align-items:center}
+    .messages{flex:1;overflow:auto;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px solid rgba(255,255,255,0.02)}
+    .msg{max-width:72%;padding:10px;border-radius:12px;margin:8px 0}
+    .msg.me{margin-left:auto;background:linear-gradient(90deg, rgba(100,208,255,0.08), rgba(177,138,255,0.05))}
+    .modal-back{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:40}
+    .modal{width:520px;background:var(--panel);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    .x-btn{position:absolute;right:12px;top:12px;background:transparent;border:0;color:var(--muted);font-weight:700;cursor:pointer}
+    .admin-panel{padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.01)}
+    .group-card{padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px;border:1px solid rgba(255,255,255,0.01)}
+    @media(max-width:900px){ .sidebar{width:280px} .modal{width:94%} }
+    /* utilities */
+    .muted{color:var(--muted)}
+    .btn-link{background:transparent;border:0;color:var(--accent);cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="starfield" aria-hidden="true"></div>
+
+  <!-- AUTH CARD -->
+  <div class="center-card" id="auth-card" role="main">
+    <h1 id="auth-title">Kayıt / Giriş</h1>
+
+    <div id="register-form">
+      <label>Kullanıcı Adı</label>
+      <input id="reg-username" placeholder="örn: astro_user"/>
+      <label>Parola</label>
+      <input id="reg-password" type="password"/>
+      <label>Profil Fotoğrafı (opsiyonel)</label>
+      <input id="reg-avatar" type="file" accept="image/*"/>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="btn-register">Kayıt Ol</button>
+        <button class="ghost" id="show-login">Zaten hesabım var — Giriş</button>
+      </div>
+      <div style="margin-top:14px" class="small muted">Not: Admin var: kullanıcı = <strong>admin</strong>, parola = <strong>admin</strong>.</div>
+    </div>
+
+    <div id="login-form" style="display:none;margin-top:10px">
+      <label>Kullanıcı Adı veya ID</label>
+      <input id="login-identifier" placeholder="Kullanıcı adı veya ID"/>
+      <label>Parola</label>
+      <input id="login-password" type="password"/>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="btn-login">Giriş Yap</button>
+        <button class="ghost" id="show-register">Kayıt Ol</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div class="app" id="app-root" aria-hidden="true">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="hamburger" id="hamburger" title="Menü"><div class="lines"></div></div>
+        <div style="font-weight:800">Sohbet Uygulaması — Demo</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="ghost" id="open-search">🔍 ID ile ara</button>
+        <div id="current-user-mini" class="small muted"></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <aside class="sidebar" id="sidebar" aria-hidden="true">
+        <div class="profile-row">
+          <div class="avatar" id="side-avatar"><img src="" alt="avatar"/></div>
+          <div style="flex:1">
+            <div class="username" id="side-username">Kullanıcı</div>
+            <div class="small meta">ID: <span id="side-userid"></span></div>
+          </div>
+        </div>
+
+        <div class="menu">
+          <button id="btn-create-group">➕ Grup Oluştur</button>
+          <button id="btn-profileme">Profilim</button>
+          <button id="btn-settings">Ayarlar</button>
+          <button id="btn-admin" style="display:none">Admin Paneli</button>
+          <button id="btn-logout">Çıkış</button>
+        </div>
+      </aside>
+
+      <section class="content">
+        <div class="search-panel" id="search-panel">
+          <div style="display:flex;gap:8px">
+            <input id="search-input" placeholder="Kişi ID'si (örn: u_abcd1234)"/>
+            <button id="search-go" class="ghost">Ara</button>
+          </div>
+          <div id="search-result" style="margin-top:12px"></div>
+        </div>
+
+        <div id="welcome" class="small muted">Arama yaparak ID girip profili görebilir, sohbet başlatabilirsiniz.</div>
+
+        <div id="profile-view" class="profile-view" style="display:none"></div>
+
+        <div class="chat-area" id="chat-area" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div id="chat-with" class="small">Sohbet: <strong id="chat-with-name"></strong></div>
+            <button class="ghost" id="close-chat">X Kapat</button>
+          </div>
+          <div class="messages" id="messages"></div>
+          <div class="composer">
+            <input id="msg-input" placeholder="Mesaj yazın..."/>
+            <button id="send-msg">Gönder</button>
+            <button id="msg-options" class="ghost">•••</button>
+          </div>
+        </div>
+
+        <div id="groups-view" style="display:none"></div>
+      </section>
+    </div>
+
+    <button class="fab" id="fab">+</button>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-back" id="modal-back">
+    <div class="modal" id="modal">
+      <button class="x-btn" id="modal-close">X</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+<script>
+/* ===========================================================================
+   STORAGE HELPERS
+   =========================================================================== */
+const $ = id => document.getElementById(id)
+function uid(){ return 'u_'+Math.random().toString(36).slice(2,10) }
+function gid(){ return 'g_'+Math.random().toString(36).slice(2,9) }
+
+function loadUsers(){ return JSON.parse(localStorage.getItem('app_users')||'{}') }
+function saveUsers(u){ localStorage.setItem('app_users', JSON.stringify(u)) }
+
+function loadSession(){ return localStorage.getItem('app_session') }
+function saveSession(id){ localStorage.setItem('app_session', id) }
+function clearSession(){ localStorage.removeItem('app_session') }
+
+function loadChats(){ return JSON.parse(localStorage.getItem('app_chats')||'{}') }
+function saveChats(c){ localStorage.setItem('app_chats', JSON.stringify(c)) }
+
+function loadShares(){ return JSON.parse(localStorage.getItem('app_shares')||'{}') }
+function saveShares(s){ localStorage.setItem('app_shares', JSON.stringify(s)) }
+
+function loadGroups(){ return JSON.parse(localStorage.getItem('app_groups')||'{}') }
+function saveGroups(g){ localStorage.setItem('app_groups', JSON.stringify(g)) }
+
+/* ===========================================================================
+   INITIAL DEMO DATA (create admin if none)
+   =========================================================================== */
+window.addEventListener('load', ()=>{
+  let users = loadUsers()
+  if(Object.keys(users).length === 0){
+    const a = uid()
+    users[a] = {
+      id:a,
+      username:'admin',
+      password:'admin',
+      avatar:'',
+      banned:false,
+      registeredAt: Date.now(),
+      registeredWhere: 'local-demo',
+    }
+    saveUsers(users)
+    console.log('Demo admin oluşturuldu -> kullanıcı: admin parola: admin. Kullanıcını daha sonra admin yapıp paneli görebilirsin.')
+  }
+  // show auth or app
+  if(loadSession()) initApp()
+  else showAuth()
+})
+
+/* ===========================================================================
+   UI MODAL HELPERS
+   =========================================================================== */
+function openModal(html, options={}){
+  $('modal-content').innerHTML = html
+  $('modal-back').style.display = 'flex'
+  // close button
+  $('modal-close').onclick = ()=>{ closeModal() }
+}
+function closeModal(){ $('modal-back').style.display = 'none' }
+
+/* ===========================================================================
+   AUTH (register / login) with geo-location capture
+   =========================================================================== */
+$('show-login').addEventListener('click', ()=>{ $('register-form').style.display='none'; $('login-form').style.display='block'; $('auth-title').textContent='Giriş Yap' })
+$('show-register').addEventListener('click', ()=>{ $('register-form').style.display='block'; $('login-form').style.display='none'; $('auth-title').textContent='Kayıt Ol' })
+
+async function tryGetLocation(){
+  // returns object {lat,lng} or null; if denied, return timezone+lang
+  return new Promise((res)=>{
+    if(!navigator.geolocation) {
+      res({tz:Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown', lang:navigator.language||'unknown'})
+      return
+    }
+    let done=false
+    const timer = setTimeout(()=>{ if(!done){ done=true; res({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'unknown', lang:navigator.language||'unknown'}) } }, 8000)
+    navigator.geolocation.getCurrentPosition(pos=>{
+      if(done) return
+      done=true; clearTimeout(timer)
+      res({lat:pos.coords.latitude, lng:pos.coords.longitude})
+    }, err=>{
+      if(done) return
+      done=true; clearTimeout(timer)
+      res({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'unknown', lang:navigator.language||'unknown'})
+    }, {enableHighAccuracy:false, maximumAge:60000, timeout:7000})
+  })
+}
+
+async function readFileAsDataURL(file){
+  return new Promise((res,rej)=>{
+    const r = new FileReader()
+    r.onload = e => res(e.target.result)
+    r.onerror = e => rej(e)
+    r.readAsDataURL(file)
+  })
+}
+
+$('btn-register').addEventListener('click', async ()=>{
+  const uname = $('reg-username').value.trim()
+  const pass = $('reg-password').value
+  if(!uname || !pass){ alert('Kullanıcı adı ve parola gerekli'); return }
+  const users = loadUsers()
+  for(const id in users) if(users[id].username && users[id].username.toLowerCase()===uname.toLowerCase()){ alert('Bu kullanıcı adı alınmış'); return }
+  const id = uid()
+  let avatar = ''
+  const file = $('reg-avatar').files[0]
+  if(file){
+    // size warning
+    if(file.size > 10 * 1024 * 1024){ if(!confirm('Seçilen resim 10MB üzerinde. Yine de kullanılsın mı?')) return }
+    avatar = await readFileAsDataURL(file)
+  }
+  const where = await tryGetLocation()
+  users[id] = {
+    id, username:uname, password:pass, avatar, banned:false,
+    registeredAt: Date.now(),
+    registeredWhere: where
+  }
+  saveUsers(users)
+  saveSession(id)
+  initApp()
+})
+
+$('btn-login').addEventListener('click', ()=>{
+  const ident = $('login-identifier').value.trim()
+  const pass = $('login-password').value
+  const users = loadUsers()
+  let found = null
+  if(users[ident] && users[ident].password === pass) found = users[ident]
+  else{
+    for(const id in users){
+      if((users[id].username === ident || id === ident) && users[id].password === pass){ found = users[id]; break }
+    }
+  }
+  if(!found){ alert('Kullanıcı bulunamadı veya parola yanlış'); return }
+  if(found.banned){ alert('Bu kullanıcı banlı. Giriş yasak.'); return }
+  saveSession(found.id)
+  initApp()
+})
+
+/* ===========================================================================
+   APP INIT & BINDINGS
+   =========================================================================== */
+const hamburger = $('hamburger'), sidebar = $('sidebar'), copyBtn = null
+const btnSettings = $('btn-settings'), btnLogout = $('btn-logout'), btnProfileMe = $('btn-profileme'), btnCreateGroup = $('btn-create-group'), btnAdmin = $('btn-admin')
+
+hamburger.addEventListener('click', ()=>{ sidebar.classList.toggle('open') })
+$('open-search').addEventListener('click', ()=>{ $('search-panel').style.display = $('search-panel').style.display==='block' ? 'none' : 'block' })
+$('search-go').addEventListener('click', ()=>{ const q=$('search-input').value.trim(); searchById(q) })
+$('search-input').addEventListener('keydown', (e)=>{ if(e.key==='Enter') $('search-go').click() })
+
+btnLogout.addEventListener('click', ()=>{ if(confirm('Çıkış yapmak istiyor musunuz?')){ clearSession(); location.reload() } })
+btnSettings.addEventListener('click', ()=> openSettings())
+btnProfileMe.addEventListener('click', ()=>{ const sid = loadSession(); if(sid) openProfile(sid) })
+btnCreateGroup.addEventListener('click', ()=> openCreateGroupModal())
+btnAdmin.addEventListener('click', ()=> openAdminPanel())
+$('fab').addEventListener('click', ()=> openShareModal())
+
+$('modal-back').addEventListener('click', (e)=>{ if(e.target === $('modal-back')) closeModal() })
+$('modal-close').addEventListener('click', ()=> closeModal())
+
+function showAuth(){ $('auth-card').style.display='block'; $('app-root').style.display='none' }
+function initApp(){
+  const sid = loadSession()
+  if(!sid) return showAuth()
+  const users = loadUsers(); const me = users[sid]
+  if(!me){ clearSession(); return showAuth() }
+  // admin button
+  if(me.username === 'admin' && me.password === 'admin'){ $('btn-admin').style.display = 'block' } else $('btn-admin').style.display = 'none'
+  // fill sidebar
+  $('auth-card').style.display = 'none'
+  $('app-root').style.display = 'block'
+  $('side-username').textContent = me.username
+  $('side-userid').textContent = me.id
+  $('current-user-mini').textContent = me.username
+  const img = $('side-avatar').querySelector('img')
+  if(me.avatar) img.src = me.avatar
+  else img.src = ''
+  // bind copy id
+  // create copy button
+  if(!$('copy-id')){
+    const el = document.createElement('button'); el.className='ghost'; el.id='copy-id'; el.textContent='Kopyala'
+    el.onclick = ()=>{ navigator.clipboard.writeText(me.id).then(()=>alert('ID kopyalandı')) }
+    document.querySelector('.meta').appendChild(el)
+  }
+  // ensure storages exist
+  if(!localStorage.getItem('app_chats')) saveChats({})
+  if(!localStorage.getItem('app_shares')) saveShares({})
+  if(!localStorage.getItem('app_groups')) saveGroups({})
+  // show welcome
+  $('welcome').style.display = 'block'
+  $('profile-view').style.display = 'none'
+  $('chat-area').style.display = 'none'
+  // refresh groups listing if any
+  renderGroupsList()
+}
+
+/* ===========================================================================
+   SEARCH, PROFILE, SHARES, COMMENTS, LIKE, DELETE COMMENT
+   =========================================================================== */
+function searchById(q){
+  const users = loadUsers()
+  const sr = $('search-result'); sr.innerHTML = ''
+  if(!q){ sr.innerHTML = '<div class="small muted">ID girin</div>'; return }
+  const user = users[q]
+  if(!user){ sr.innerHTML = '<div class="small muted">Kullanıcı bulunamadı</div>'; return }
+  const html = document.createElement('div'); html.className = 'share-item'
+  html.innerHTML = `
+    <div style="display:flex;gap:10px;align-items:center">
+      <div style="width:56px;height:56px;border-radius:8px;overflow:hidden;background:#0a1b2b">${user.avatar?'<img src="'+user.avatar+'" style="width:100%;height:100%;object-fit:cover">':''}</div>
+      <div style="flex:1">
+        <div style="font-weight:700">${user.username}</div>
+        <div class="small muted">ID: ${user.id}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="ghost" id="view-profile-${user.id}">Profili Gör</button>
+        <button class="ghost" id="start-chat-${user.id}">Sohbet</button>
+      </div>
+    </div>`
+  sr.appendChild(html)
+  setTimeout(()=>{
+    document.getElementById(`view-profile-${user.id}`).onclick = ()=> openProfile(user.id)
+    document.getElementById(`start-chat-${user.id}`).onclick = ()=> openChatIfAllowed(user.id)
+  },50)
+}
+
+function openProfile(userId){
+  const users = loadUsers(); const u = users[userId]
+  if(!u){ alert('Kullanıcı bulunamadı'); return }
+  const shares = loadShares()[userId] || []
+  let html = `<div style="display:flex;gap:12px;align-items:center"><div style="width:96px;height:96px;border-radius:12px;overflow:hidden;background:#071424">${u.avatar?'<img src="'+u.avatar+'" style="width:100%;height:100%;object-fit:cover">':''}</div>
+    <div><div style="font-weight:800">${u.username}</div><div class="small muted">ID: ${u.id}</div>
+    <div class="small muted">Kayıt: ${new Date(u.registeredAt).toLocaleString()}</div>
+    <div class="small muted">Konum: ${formatWhere(u.registeredWhere)}</div>
+    </div></div><hr style="border:none;height:8px"/>`
+  html += `<div class="profile-shares">`
+  if(shares.length===0) html += `<div class="small muted">Henüz paylaşım yok</div>`
+  else {
+    shares.forEach((s, idx)=>{
+      html += `<div class="share-item" id="share-${userId}-${idx}">
+        ${s.type==='text' ? `<div style="color:var(--text)">${escapeHtml(s.content)}</div>` : ''}
+        ${s.type==='video' ? (s.videoData ? `<div><video controls src="${s.videoData}" style="max-width:100%"></video></div>` : `<div><a href="${escapeHtml(s.content)}" target="_blank">${escapeHtml(s.content)}</a></div>`) : ''}
+        <div class="small muted" style="margin-top:8px">${new Date(s.t).toLocaleString()}</div>
+        <div style="margin-top:8px">
+          <button class="like-btn ${s.likes && s.likes.includes(loadSession()) ? 'liked':''}" id="like-${userId}-${idx}">👍 ${s.likes? s.likes.length:0}</button>
+          <button class="ghost" id="comment-toggle-${userId}-${idx}">💬 Yorum</button>
+          ${isCurrentUser(userId) || isAdmin() ? `<button class="ghost" id="delete-share-${userId}-${idx}">Sil</button>` : ''}
+        </div>
+        <div id="comments-${userId}-${idx}">`
+      const comments = s.comments || []
+      if(comments.length===0) html += `<div class="small muted">Henüz yorum yok</div>`
+      else {
+        comments.forEach((c,i)=>{
+          html += `<div class="comment-item" id="comment-${userId}-${idx}-${i}"><strong>${escapeHtml(c.byName||c.by)}</strong>: ${escapeHtml(c.text)} <div class="small muted">${new Date(c.t).toLocaleString()}</div>
+            ${(c.by === loadSession() || isCurrentUser(userId) || isAdmin()) ? `<div style="margin-top:6px"><button class="ghost" id="del-comment-${userId}-${idx}-${i}">Yorumu Sil</button></div>` : ''}
+          </div>`
+        })
+      }
+      html += `</div>
+        <div class="comment-input" id="commentbox-${userId}-${idx}" style="display:none">
+          <input id="comment-input-${userId}-${idx}" placeholder="Yorum yaz..."/>
+          <button class="ghost" id="comment-send-${userId}-${idx}">Gönder</button>
+        </div>
+      </div>`
+    })
+  }
+  html += `</div>`
+  html += `<div style="margin-top:12px"><button class="ghost" id="open-chat-from-profile">Sohbet Başlat</button> <button class="ghost" id="close-profile">X Kapat</button></div>`
+  $('profile-view').style.display = 'block'
+  $('profile-view').innerHTML = html
+  $('chat-area').style.display = 'none'
+  $('welcome').style.display = 'none'
+  // bind events
+  shares.forEach((s, idx)=>{
+    const likeBtn = $(`like-${userId}-${idx}`); if(likeBtn) likeBtn.onclick = ()=> toggleLike(userId, idx)
+    const toggle = $(`comment-toggle-${userId}-${idx}`); if(toggle) toggle.onclick = ()=> toggleCommentBox(userId, idx)
+    const send = $(`comment-send-${userId}-${idx}`); if(send) send.onclick = ()=> addComment(userId, idx)
+    const delShare = $(`delete-share-${userId}-${idx}`); if(delShare) delShare.onclick = ()=> deleteShare(userId, idx)
+    // bind delete comment buttons
+    const sComments = s.comments || []
+    sComments.forEach((c,i)=>{
+      const delc = $(`del-comment-${userId}-${idx}-${i}`)
+      if(delc) delc.onclick = ()=> deleteComment(userId, idx, i)
+    })
+  })
+  $(`open-chat-from-profile`).onclick = ()=> openChatIfAllowed(userId)
+  $(`close-profile`).onclick = ()=> { $('profile-view').style.display='none'; $('welcome').style.display='block' }
+}
+
+function formatWhere(w){
+  if(!w) return 'Bilinmiyor'
+  if(w.lat && w.lng) return `Koord: ${w.lat.toFixed(3)}, ${w.lng.toFixed(3)}`
+  if(w.tz) return `${w.tz} (${w.lang||'unknown'})`
+  return JSON.stringify(w)
+}
+
+function toggleCommentBox(uid, idx){
+  const el = $(`commentbox-${uid}-${idx}`)
+  if(!el) return
+  el.style.display = (el.style.display==='flex' ? 'none' : 'flex')
+}
+
+function addComment(uid, idx){
+  const inp = $(`comment-input-${uid}-${idx}`)
+  if(!inp) return
+  const text = inp.value.trim()
+  if(!text) return alert('Yorum boş olamaz')
+  const sid = loadSession(); if(!sid) return alert('Giriş yapın')
+  const users = loadUsers(); const me = users[sid]
+  const shares = loadShares()
+  if(!shares[uid] || !shares[uid][idx]) return alert('Paylaşım bulunamadı')
+  shares[uid][idx].comments = shares[uid][idx].comments || []
+  shares[uid][idx].comments.push({text, by: sid, byName: me.username, t: Date.now()})
+  saveShares(shares)
+  openProfile(uid)
+}
+
+function deleteShare(uid, idx){
+  if(!confirm('Bu paylaşımı silmek istiyor musunuz?')) return
+  const shares = loadShares()
+  if(!shares[uid] || !shares[uid][idx]) return
+  shares[uid].splice(idx,1)
+  saveShares(shares)
+  openProfile(uid)
+}
+
+function deleteComment(uid, idx, commentIndex){
+  const shares = loadShares()
+  if(!shares[uid] || !shares[uid][idx] || !shares[uid][idx].comments) return
+  const comment = shares[uid][idx].comments[commentIndex]
+  const sid = loadSession()
+  // only comment owner or share owner or admin can delete
+  if(!(comment.by === sid || uid === sid || isAdmin())) return alert('Bu yorumu silme yetkiniz yok')
+  if(!confirm('Yorumu silmek istiyor musunuz?')) return
+  shares[uid][idx].comments.splice(commentIndex,1)
+  saveShares(shares)
+  openProfile(uid)
+}
+
+function toggleLike(uid, idx){
+  const shares = loadShares()
+  if(!shares[uid] || !shares[uid][idx]) return
+  const sid = loadSession()
+  shares[uid][idx].likes = shares[uid][idx].likes || []
+  const pos = shares[uid][idx].likes.indexOf(sid)
+  if(pos === -1) shares[uid][idx].likes.push(sid)
+  else shares[uid][idx].likes.splice(pos,1)
+  saveShares(shares)
+  openProfile(uid)
+}
+
+function isCurrentUser(uid){ const sid = loadSession(); return sid && sid===uid }
+function isAdmin(){ const sid = loadSession(); if(!sid) return false; const u=loadUsers()[sid]; return u && u.username==='admin' && u.password==='admin' }
+
+/* ===========================================================================
+   CHAT (only via ID from search/profile)
+   =========================================================================== */
+function openChatIfAllowed(otherId){
+  // only open if exact id exists
+  const users = loadUsers()
+  if(!users[otherId]){ alert('Kullanıcı yok'); return }
+  openChatWith(otherId)
+}
+
+function openChatWith(otherId){
+  const users = loadUsers(); const sid = loadSession(); if(!users[otherId]){ alert('Kullanıcı yok'); return }
+  const me = users[sid]; const other = users[otherId]
+  $('profile-view').style.display = 'none'
+  $('welcome').style.display = 'none'
+  $('chat-area').style.display = 'block'
+  $('chat-with-name').textContent = other.username + ' ('+other.id+')'
+  const chats = loadChats(); const chatKey = [sid, otherId].sort().join('__')
+  if(!chats[chatKey]) chats[chatKey] = {messages:[], blockedBy:[]}
+  saveChats(chats)
+  renderMessages(chatKey)
+  $('send-msg').onclick = ()=>{ const text = $('msg-input').value.trim(); if(!text) return; const chats2 = loadChats(); const c = chats2[chatKey]; const msg = {id: uid(), from: sid, to: otherId, text, t: Date.now(), expires: null}; c.messages.push(msg); saveChats(chats2); $('msg-input').value=''; renderMessages(chatKey) }
+  $('msg-options').onclick = ()=> openChatOptions(chatKey)
+  $('close-chat').onclick = ()=> { $('chat-area').style.display='none'; $('welcome').style.display='block' }
+  window.currentChatKey = chatKey
+}
+
+function openChatOptions(chatKey){
+  const chats = loadChats(); const sid = loadSession(); const c = chats[chatKey]
+  openModal(`<h3>Sohbet Seçenekleri</h3>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+      <button id="opt-block">${c.blockedBy && c.blockedBy.includes(sid) ? 'Engeli Kaldır' : 'Engelle'}</button>
+      <button id="opt-clear">Mesajları Sil</button>
+      <div style="display:flex;gap:8px">
+        <button id="opt-ephemeral">Süreli Mesaj Ayarla (10s)</button>
+        <button id="opt-off-ephemeral">Süreli Kapat</button>
+      </div>
+    </div>`)
+  setTimeout(()=>{
+    document.getElementById('opt-block').onclick = ()=>{ const chats2 = loadChats(); const c2 = chats2[chatKey]; if(!c2.blockedBy) c2.blockedBy=[]; const sid2=loadSession(); const idx=c2.blockedBy.indexOf(sid2); if(idx===-1) c2.blockedBy.push(sid2); else c2.blockedBy.splice(idx,1); saveChats(chats2); closeModal(); alert('Durum değişti') }
+    document.getElementById('opt-clear').onclick = ()=>{ if(confirm('Mesajları silmek istiyor musunuz?')){ const chats2 = loadChats(); chats2[chatKey].messages=[]; saveChats(chats2); renderMessages(chatKey); closeModal(); } }
+    document.getElementById('opt-ephemeral').onclick = ()=>{ ephemeralSet(chatKey,10); closeModal(); }
+    document.getElementById('opt-off-ephemeral').onclick = ()=>{ ephemeralOff(chatKey); closeModal(); }
+  },50)
+}
+
+function renderMessages(chatKey){
+  const chats = loadChats(); const users = loadUsers(); const sid = loadSession()
+  const c = chats[chatKey] || {messages:[]}
+  const box = $('messages'); box.innerHTML = ''
+  const now = Date.now()
+  c.messages = c.messages.filter(m => !m.expires || m.expires > now)
+  saveChats(chats)
+  for(const m of c.messages){
+    const el = document.createElement('div'); el.className = 'msg '+(m.from===sid ? 'me' : 'them')
+    el.innerHTML = `<div style="font-size:12px;color:var(--muted)">${escapeHtml(users[m.from].username)}</div><div style="margin-top:6px">${escapeHtml(m.text)}</div><div style="font-size:11px;color:var(--muted);margin-top:6px">${new Date(m.t).toLocaleString()}</div>`
+    box.appendChild(el)
+  }
+  box.scrollTop = box.scrollHeight
+}
+
+function deleteMessage(chatKey, mid){
+  const chats = loadChats(); const c = chats[chatKey]; if(!c) return
+  c.messages = c.messages.filter(m => m.id !== mid); saveChats(chats); renderMessages(chatKey)
+}
+function ephemeralSet(chatKey, seconds){
+  const chats = loadChats(); const c = chats[chatKey]; if(!c || !c.messages.length) return alert('Mesaj yok')
+  c.messages[c.messages.length-1].expires = Date.now() + seconds*1000; saveChats(chats); alert(`${seconds}s süreli mesaj ayarlandı`); renderMessages(chatKey)
+}
+function ephemeralOff(chatKey){
+  const chats = loadChats(); const c = chats[chatKey]; if(!c) return
+  c.messages.forEach(m => m.expires = null); saveChats(chats); alert('Süreli mesajlar kapatıldı'); renderMessages(chatKey)
+}
+
+/* ===========================================================================
+   SHARES / VIDEO UPLOAD
+   =========================================================================== */
+function openShareModal(){
+  openModal(`<h3>Yeni Paylaşım</h3>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label>Metin</label><textarea id="share-text" rows="3"></textarea>
+      <label>Veya video yükle (cihaz)</label><input type="file" id="share-video-file" accept="video/*"/>
+      <div style="display:flex;gap:8px">
+        <button id="share-post">Paylaş</button><button class="ghost" id="share-cancel">İptal</button>
+      </div>
+    </div>`)
+  setTimeout(()=>{
+    $('share-cancel').onclick = ()=> closeModal()
+    $('share-post').onclick = async ()=>{
+      const text = $('share-text').value.trim()
+      const f = $('share-video-file').files[0]
+      const sid = loadSession(); if(!sid) return alert('Önce giriş yapın')
+      const shares = loadShares()
+      if(!shares[sid]) shares[sid]=[]
+      if(!text && !f) return alert('Metin veya video gereklidir')
+      if(f){
+        if(f.size > 20*1024*1024) { if(!confirm('Video 20MB üzeri — devam edilsin mi?')) return }
+        const data = await readFileAsDataURL(f)
+        shares[sid].unshift({type:'video', content:'', videoData:data, t:Date.now(), likes:[], comments:[]})
+      }
+      if(text) shares[sid].unshift({type:'text', content:text, t:Date.now(), likes:[], comments:[]})
+      saveShares(shares)
+      closeModal()
+      alert('Paylaşıldı (demo).')
+      openProfile(sid)
+    }
+  },50)
+}
+
+/* ===========================================================================
+   GROUPS (create, profile shows id, members)
+   =========================================================================== */
+function openCreateGroupModal(){
+  openModal(`<h3>Grup Oluştur</h3>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label>Grup Adı (zorunlu)</label><input id="group-name" />
+      <label>Grup Profil Foto (opsiyonel)</label><input id="group-avatar" type="file" accept="image/*"/>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="create-group-do">Oluştur</button><button class="ghost" id="create-group-cancel">İptal</button>
+      </div>
+    </div>`)
+  setTimeout(()=>{
+    $('create-group-cancel').onclick = ()=> closeModal()
+    $('create-group-do').onclick = async ()=>{
+      const name = $('group-name').value.trim()
+      if(!name) return alert('Grup adı zorunlu')
+      const f = $('group-avatar').files[0]
+      let avatar = ''
+      if(f){ if(f.size > 5*1024*1024) { if(!confirm('Avatar 5MB üzerinde — devam edilsin mi?')) return } avatar = await readFileAsDataURL(f) }
+      const groups = loadGroups()
+      const id = gid()
+      const sid = loadSession()
+      groups[id] = { id, name, avatar, owner: sid, members: [sid], createdAt: Date.now() }
+      saveGroups(groups)
+      closeModal()
+      alert('Grup oluşturuldu. Grup ID: ' + id)
+      openGroupProfile(id)
+      renderGroupsList()
+    }
+  },50)
+}
+
+function renderGroupsList(){
+  const groups = loadGroups()
+  const el = $('groups-view'); el.innerHTML = ''
+  const keys = Object.keys(groups || {})
+  if(keys.length===0) { el.style.display='none'; return }
+  el.style.display = 'block'
+  el.innerHTML = '<h3>Gruplar</h3>'
+  keys.forEach(k=>{
+    const g = groups[k]
+    const div = document.createElement('div'); div.className='group-card'
+    div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${escapeHtml(g.name)}</strong><div class="small muted">ID: ${g.id}</div></div><div><button class="ghost" id="open-group-${g.id}">Aç</button></div></div>`
+    el.appendChild(div)
+    setTimeout(()=>{ document.getElementById(`open-group-${g.id}`).onclick = ()=> openGroupProfile(g.id) },10)
+  })
+}
+
+function openGroupProfile(groupId){
+  const groups = loadGroups(); const g = groups[groupId]
+  if(!g) return alert('Grup bulunamadı')
+  const users = loadUsers()
+  let html = `<div style="display:flex;gap:12px;align-items:center"><div style="width:80px;height:80px;border-radius:10px;overflow:hidden;background:#071424">${g.avatar?'<img src="'+g.avatar+'" style="width:100%;height:100%;object-fit:cover">':''}</div>
+    <div><div style="font-weight:800">${escapeHtml(g.name)}</div><div class="small muted">Grup ID: ${g.id}</div><div class="small muted">Oluşturan: ${users[g.owner] ? users[g.owner].username : 'unknown'}</div></div>
+    <button class="ghost" id="close-group">X Kapat</button>
+    </div><hr/>`
+  html += `<div class="small muted">Üyeler:</div><div style="margin-top:8px">`
+  g.members.forEach(m=>{
+    const u = users[m]
+    html += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01)">${u ? `<div style="width:40px;height:40px;border-radius:6px;overflow:hidden">${u.avatar?'<img src="'+u.avatar+'" style="width:100%;height:100%;object-fit:cover">':''}</div><div style="flex:1"><strong>${u.username}</strong><div class="small muted">ID: ${u.id}</div></div>` : '<div>Unknown</div>' } ${ (g.owner===loadSession() || isAdmin()) && u && u.id!==g.owner ? `<button class="ghost" onclick="kickFromGroup('${g.id}','${u.id}')">At</button>` : '' }</div>`
+  })
+  html += `</div>`
+  html += `<div style="margin-top:12px"><button id="join-group" class="ghost">Katıl</button> <button id="leave-group" class="ghost">Ayrıl</button></div>`
+  openModal(html)
+  setTimeout(()=>{
+    $('close-group').onclick = ()=> closeModal()
+    $('join-group').onclick = ()=> { joinGroup(g.id); closeModal(); openGroupProfile(g.id) }
+    $('leave-group').onclick = ()=> { leaveGroup(g.id); closeModal(); openGroupProfile(g.id) }
+  },50)
+}
+
+function joinGroup(groupId){
+  const g = loadGroups()[groupId]; if(!g) return alert('Grup yok')
+  const sid = loadSession(); if(!sid) return alert('Giriş yapın')
+  if(!g.members.includes(sid)) g.members.push(sid)
+  const groups = loadGroups(); groups[groupId]=g; saveGroups(groups); renderGroupsList()
+}
+function leaveGroup(groupId){
+  const g = loadGroups()[groupId]; if(!g) return alert('Grup yok')
+  const sid = loadSession()
+  g.members = g.members.filter(m=>m!==sid)
+  const groups = loadGroups(); groups[groupId]=g; saveGroups(groups); renderGroupsList()
+}
+function kickFromGroup(groupId, userId){
+  if(!confirm('Üyeyi gruptan atmak istiyor musunuz?')) return
+  const g = loadGroups()[groupId]; if(!g) return
+  g.members = g.members.filter(m=>m!==userId)
+  const groups = loadGroups(); groups[groupId]=g; saveGroups(groups); alert('Atıldı'); closeModal(); renderGroupsList()
+}
+
+/* ===========================================================================
+   ADMIN PANEL (listele, ban, göster kayıt zamanı/konum)
+   =========================================================================== */
+function openAdminPanel(){
+  if(!isAdmin()) return alert('Admin girişi gerekli')
+  const users = loadUsers()
+  let html = `<h3>Admin Paneli</h3><div class="admin-panel"><div class="small muted">Kayıtlı kullanıcılar:</div>`
+  html += `<div style="margin-top:8px">`
+  Object.keys(users).forEach(id=>{
+    const u = users[id]
+    html += `<div style="display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;margin-bottom:6px;background:rgba(255,255,255,0.01)">
+      <div style="width:48px;height:48px;border-radius:6px;overflow:hidden">${u.avatar?'<img src="'+u.avatar+'" style="width:100%;height:100%;object-fit:cover">':''}</div>
+      <div style="flex:1"><strong>${escapeHtml(u.username)}</strong><div class="small muted">ID: ${u.id}</div><div class="small muted">Kayıt: ${new Date(u.registeredAt).toLocaleString()}</div><div class="small muted">Konum: ${formatWhere(u.registeredWhere)}</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${u.banned ? `<button class="ghost" id="unban-${u.id}">Banı Kaldır</button>` : `<button class="warn" id="ban-${u.id}">Banla</button>`}
+      </div>
+    </div>`
+  })
+  html += `</div></div>`
+  openModal(html)
+  setTimeout(()=>{
+    Object.keys(users).forEach(id=>{
+      if($(`ban-${id}`)) $(`ban-${id}`).onclick = ()=> { if(confirm('Kullanıcıyı banlamak istiyor musunuz?')) { banUser(id); closeModal(); openAdminPanel() } }
+      if($(`unban-${id}`)) $(`unban-${id}`).onclick = ()=> { if(confirm('Banı kaldırmak istiyor musunuz?')) { unbanUser(id); closeModal(); openAdminPanel() } }
+    })
+  },50)
+}
+
+function banUser(id){
+  const users = loadUsers(); if(!users[id]) return
+  users[id].banned = true; saveUsers(users); alert('Banlandı')
+}
+function unbanUser(id){
+  const users = loadUsers(); if(!users[id]) return
+  users[id].banned = false; saveUsers(users); alert('Ban kaldırıldı')
+}
+
+/* ===========================================================================
+   SETTINGS (user can change username/pass/avatar; delete account)
+   =========================================================================== */
+function openSettings(){
+  const sid = loadSession(); if(!sid) return alert('Önce giriş yapın')
+  const users = loadUsers(); const me = users[sid]
+  openModal(`<h3>Ayarlar</h3>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label>Kullanıcı Adı</label><input id="set-username" value="${escapeHtml(me.username)}"/>
+      <label>Yeni Parola (boş bırakırsan değişmez)</label><input id="set-password" type="password"/>
+      <label>Profil Fotoğrafı</label><input id="set-avatar" type="file" accept="image/*"/>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="save-settings">Kaydet</button>
+        <button id="delete-account" class="warn">Hesabı Sil</button>
+      </div>
+    </div>`)
+  setTimeout(()=>{
+    $('save-settings').onclick = async ()=>{
+      const newU = $('set-username').value.trim()
+      const newP = $('set-password').value
+      const f = $('set-avatar').files[0]
+      if(!newU) return alert('Kullanıcı adı boş olamaz')
+      const users2 = loadUsers(); const sid2 = loadSession()
+      for(const id in users2) if(id !== sid2 && users2[id].username.toLowerCase()===newU.toLowerCase()) return alert('Bu kullanıcı adı kullanılıyor')
+      users2[sid2].username = newU
+      if(newP) users2[sid2].password = newP
+      if(f){ users2[sid2].avatar = await readFileAsDataURL(f) }
+      saveUsers(users2); closeModal(); initApp(); alert('Ayarlar kaydedildi')
+    }
+    $('delete-account').onclick = ()=> {
+      if(!confirm('Hesabı kalıcı olarak silmek istiyor musunuz?')) return
+      const sid = loadSession(); const users2 = loadUsers(); delete users2[sid]; saveUsers(users2); clearSession(); alert('Hesap silindi'); location.reload()
+    }
+  },50)
+}
+
+/* ===========================================================================
+   UTILITIES
+   =========================================================================== */
+function escapeHtml(s){ if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+/* ===========================================================================
+   START/FINISH: utility to re-render groups periodically (and chats)
+   =========================================================================== */
+setInterval(()=>{ try{ if(loadSession()) renderGroupsList(); if(window.currentChatKey) renderMessages(window.currentChatKey) }catch(e){} },2000)
+
+</script>
+</body>
+</html>
